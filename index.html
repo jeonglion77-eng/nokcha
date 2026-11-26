@@ -1,1 +1,472 @@
 
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>녹촤 - 나만의 작품 서재</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--black:#171717;--gray:#777;--line:#e9e9e9;--bg:#fff;--soft:#f7f7f7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--black);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+header{height:62px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 max(calc((100% - 1080px)/2),20px);position:sticky;top:0;background:#fff;z-index:10}
+.logo{font-size:24px;font-weight:900;letter-spacing:-1.5px;cursor:pointer}
+.head-actions{display:flex;gap:8px;align-items:center}
+.btn{border:1px solid var(--line);background:#fff;padding:9px 14px;border-radius:7px;font-size:13px}
+.btn.dark{background:#171717;color:white;border-color:#171717}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+main{max-width:1080px;margin:auto;padding:28px 20px 90px;min-height:80vh}
+nav{display:flex;gap:22px;border-bottom:1px solid var(--line);padding:0 0 16px;margin-bottom:28px;overflow-x:auto}
+nav button{border:0;background:none;padding:0;color:#888;white-space:nowrap}
+nav button.active{color:#111;font-weight:800}
+h1{font-size:27px;letter-spacing:-1.2px;margin:0 0 10px}
+h2{font-size:20px;letter-spacing:-.7px;margin:0 0 18px}
+h3{font-size:16px;margin:0 0 8px}
+p{line-height:1.7}
+.muted{color:var(--gray);font-size:13px}
+.hero{background:#f6f6f6;padding:35px;border-radius:12px;margin-bottom:35px}
+.hero small{color:#777}
+.hero h1{font-size:32px;margin:10px 0}
+.section{margin:35px 0}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.work-card{cursor:pointer;min-width:0}
+.cover{width:100%;aspect-ratio:3/4;object-fit:cover;background:#eee;border-radius:7px;display:block}
+.cover.empty{display:flex;align-items:center;justify-content:center;color:#aaa;font-size:13px}
+.work-title{font-weight:750;margin:10px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{display:inline-block;font-size:11px;color:#777;background:#f2f2f2;padding:4px 7px;border-radius:4px;margin-right:4px}
+.detail-top{display:grid;grid-template-columns:190px 1fr;gap:26px;margin-bottom:28px}
+.detail-cover{width:100%;aspect-ratio:3/4;object-fit:cover;background:#eee;border-radius:8px}
+.detail-info{display:flex;flex-direction:column;align-items:flex-start}
+.detail-info h1{margin:12px 0}
+.episode-row{border-top:1px solid var(--line);padding:17px 4px;display:flex;justify-content:space-between;gap:12px;align-items:center;cursor:pointer}
+.episode-row:last-child{border-bottom:1px solid var(--line)}
+.episode-row strong{font-size:14px}
+.episode-row small{color:#888}
+.reader{max-width:720px;margin:0 auto}
+.reader-head{border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:30px}
+.reader-body{font-size:17px;line-height:2.15;white-space:pre-wrap;word-break:keep-all;min-height:45vh}
+.reader-body p{margin:0 0 1.5em}
+.reader-tools{display:flex;justify-content:space-between;gap:10px;margin:25px 0}
+.panel{border:1px solid var(--line);border-radius:10px;padding:20px;margin:18px 0}
+.form{display:grid;gap:12px;max-width:650px}
+input,textarea,select{width:100%;border:1px solid #ddd;border-radius:7px;padding:12px;background:#fff;color:#111}
+textarea{min-height:130px;resize:vertical}
+label{font-size:13px;color:#555;display:grid;gap:7px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row>*{flex:1}
+.auth-box{max-width:400px;margin:35px auto}
+.auth-box h1{margin-bottom:20px}
+.auth-box .form{gap:14px}
+.notice{padding:12px;background:#f7f7f7;border-radius:7px;font-size:13px;color:#666;line-height:1.6}
+.empty-state{text-align:center;padding:55px 10px;color:#999}
+.hidden{display:none!important}
+footer{text-align:center;padding:28px;color:#aaa;font-size:12px;border-top:1px solid var(--line)}
+.modal-bg{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;padding:18px;z-index:30}
+.modal{background:#fff;border-radius:12px;padding:25px;width:min(420px,100%)}
+.modal h2{margin-bottom:15px}
+.close-row{display:flex;justify-content:flex-end;margin-bottom:12px}
+.cookie{font-weight:800}
+.admin-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.admin-tabs button{font-size:13px}
+hr{border:0;border-top:1px solid var(--line);margin:25px 0}
+@media(max-width:700px){
+ main{padding:22px 16px 70px}
+ header{padding:0 16px}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}
+ .detail-top{grid-template-columns:112px 1fr;gap:15px}
+ .detail-info h1{font-size:21px}
+ .hero{padding:25px 20px}
+ .hero h1{font-size:25px}
+ .reader-body{font-size:16px;line-height:2}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo" onclick="goHome()">녹촤</div>
+  <div class="head-actions" id="headActions">
+    <button class="btn" onclick="openAuth('login')">로그인</button>
+    <button class="btn dark" onclick="openAuth('signup')">회원가입</button>
+  </div>
+</header>
+<main>
+  <nav id="mainNav">
+    <button class="active" onclick="showPage('home',this)">홈</button>
+    <button onclick="showPage('ranking',this)">랭킹</button>
+    <button onclick="showPage('library',this)">작품 전체</button>
+    <button onclick="showPage('roulette',this)">쿠키 룰렛</button>
+    <button id="myPageNav" class="hidden" onclick="showPage('mypage',this)">내 서재</button>
+    <button id="adminNav" class="hidden" onclick="showPage('admin',this)">관리자</button>
+  </nav>
+  <section id="page-home">
+    <div class="hero">
+      <small>MY PERSONAL STORY LIBRARY</small>
+      <h1>이야기가 머무는 곳, 녹촤.</h1>
+      <p class="muted">좋아하는 이야기를 발견하고, 나만의 속도로 읽어보세요.</p>
+      <button class="btn dark" onclick="showPage('library')">작품 둘러보기</button>
+    </div>
+    <div class="section">
+      <h2>추천 작품</h2>
+      <div class="grid" id="featuredGrid"></div>
+    </div>
+    <div class="section">
+      <h2>최근 등록된 작품</h2>
+      <div class="grid" id="latestGrid"></div>
+    </div>
+  </section>
+  <section id="page-ranking" class="hidden">
+    <h1>작품 랭킹</h1><p class="muted">즐겨찾기 수를 기준으로 정렬한 작품 목록입니다.</p>
+    <div class="grid" id="rankingGrid"></div>
+  </section>
+  <section id="page-library" class="hidden">
+    <h1>작품 전체</h1><p class="muted">녹촤에 등록된 모든 작품을 만나보세요.</p>
+    <div class="grid" id="libraryGrid"></div>
+  </section>
+  <section id="page-detail" class="hidden"></section>
+  <section id="page-reader" class="hidden"></section>
+  <section id="page-roulette" class="hidden">
+    <div class="auth-box">
+      <h1>오늘의 쿠키 룰렛</h1>
+      <p class="muted">매일 한 번, 행운의 쿠키를 받아보세요.</p>
+      <div class="panel" style="text-align:center;padding:35px 20px">
+        <div style="font-size:65px">🍪</div>
+        <h2 id="rouletteResult">오늘의 행운은?</h2>
+        <p class="muted">하루 한 번 참여할 수 있어요.</p>
+        <button class="btn dark" id="rouletteButton" onclick="spinRoulette()">룰렛 돌리기</button>
+      </div>
+      <p class="muted">보유 쿠키: <strong class="cookie" id="rouletteBalance">로그인 필요</strong></p>
+    </div>
+  </section>
+  <section id="page-mypage" class="hidden">
+    <h1>내 서재</h1><p class="muted">즐겨찾기한 작품을 모아볼 수 있어요.</p>
+    <div class="grid" id="favoriteGrid"></div>
+  </section>
+  <section id="page-admin" class="hidden">
+    <h1>관리자 페이지</h1>
+    <p class="muted">작품과 회차, 연재 상태를 관리할 수 있습니다.</p>
+    <div class="admin-tabs">
+      <button class="btn dark" onclick="adminTab('work')">작품 등록</button>
+      <button class="btn" onclick="adminTab('episode')">회차 등록</button>
+      <button class="btn" onclick="adminTab('manage')">작품 관리</button>
+    </div>
+    <div id="admin-work" class="panel">
+      <h2>새 작품 등록</h2>
+      <form class="form" onsubmit="createWork(event)">
+        <label>작품 제목<input id="workTitle" required maxlength="100"></label>
+        <label>작품 소개<textarea id="workSynopsis" required></textarea></label>
+        <label>표지 이미지 주소(URL)<input id="workCover" placeholder="https://..."></label>
+        <label>장르<input id="workGenre" placeholder="로맨스, 판타지 등"></label>
+        <label>연재 상태<select id="workStatus"><option value="ongoing">연재중</option><option value="hiatus">휴재중</option><option value="completed">완결</option></select></label>
+        <label><span><input type="checkbox" id="workFeatured" style="width:auto"> 추천 작품으로 고정</span></label>
+        <button class="btn dark">작품 등록하기</button>
+      </form>
+    </div>
+    <div id="admin-episode" class="panel hidden">
+      <h2>새 회차 등록</h2>
+      <form class="form" onsubmit="createEpisode(event)">
+        <label>작품 선택<select id="episodeWork" required></select></label>
+        <div class="row">
+          <label>회차 번호<input id="episodeNumber" type="number" min="1" required></label>
+          <label>쿠키 가격<input id="episodePrice" type="number" min="0" value="0" required></label>
+        </div>
+        <label>회차 제목<input id="episodeTitle" required></label>
+        <label>공개 예정 일시<input id="episodeDate" type="datetime-local" required></label>
+        <label><span><input type="checkbox" id="episodeEarly" checked style="width:auto"> 유료 회차 선공개 허용</span></label>
+        <label>본문<textarea id="episodeBody" required placeholder="회차 내용을 입력하세요."></textarea></label>
+        <button class="btn dark">회차 등록하기</button>
+      </form>
+    </div>
+    <div id="admin-manage" class="panel hidden">
+      <h2>작품 관리</h2><div id="manageWorks"></div>
+    </div>
+    <p class="notice">휴재중으로 변경하면 공개 예정 회차는 독자에게 공개되지 않습니다. 연재를 재개하면 공개 예정 시간이 지난 회차가 다시 공개됩니다.</p>
+  </section>
+</main>
+<footer>녹촤 · 나만의 작품 서재</footer>
+
+<div id="authModal" class="modal-bg hidden">
+  <div class="modal">
+    <div class="close-row"><button class="btn" onclick="closeAuth()">닫기 ✕</button></div>
+    <div id="authContent"></div>
+  </div>
+</div>
+
+<script>
+/* 1. Supabase 프로젝트 정보를 아래 두 곳에 입력하세요. */
+const SUPABASE_URL = "https://YOUR_PROJECT.supabase.co";
+const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+const clientReady = SUPABASE_URL.includes("supabase.co") &&
+  !SUPABASE_URL.includes("YOUR_PROJECT") &&
+  !SUPABASE_ANON_KEY.includes("YOUR_");
+const db = clientReady ? window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY) : null;
+
+let currentUser=null, profile=null, works=[], favorites=[], currentWork=null;
+let episodeMetadata=[], currentEpisode=null, currentPage="home";
+
+function el(id){return document.getElementById(id)}
+function esc(value=""){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function alertMsg(message){alert(message)}
+function requireDb(){if(!db){alertMsg("먼저 Supabase URL과 anon key를 index.html에 입력하고 데이터베이스 설정을 완료해 주세요.");return false}return true}
+function goHome(){showPage("home");window.scrollTo(0,0)}
+function showPage(page,button){
+  currentPage=page;
+  document.querySelectorAll("main>section").forEach(s=>s.classList.add("hidden"));
+  const target=el("page-"+page);if(target)target.classList.remove("hidden");
+  document.querySelectorAll("#mainNav button").forEach(b=>b.classList.remove("active"));
+  if(button)button.classList.add("active");
+  else {const nav=[...document.querySelectorAll("#mainNav button")].find(b=>b.getAttribute("onclick")?.includes("'"+page+"'"));if(nav)nav.classList.add("active")}
+  if(page==="mypage")renderFavorites();
+  if(page==="admin")renderManage();
+  if(page==="roulette")updateCookieBalance();
+  window.scrollTo(0,0);
+}
+function setNav(){
+  el("myPageNav").classList.toggle("hidden",!currentUser);
+  el("adminNav").classList.toggle("hidden",profile?.role!=="admin");
+  el("headActions").innerHTML=currentUser
+    ? `<span class="muted">${esc(profile?.nickname||currentUser.email)}</span><button class="btn" onclick="signOut()">로그아웃</button>`
+    : `<button class="btn" onclick="openAuth('login')">로그인</button><button class="btn dark" onclick="openAuth('signup')">회원가입</button>`;
+}
+function openAuth(mode){
+  if(!requireDb())return;
+  el("authModal").classList.remove("hidden");
+  el("authContent").innerHTML=`
+    <h2>${mode==="login"?"로그인":"회원가입"}</h2>
+    <form class="form" onsubmit="submitAuth(event,'${mode}')">
+      ${mode==="signup"?'<label>닉네임<input id="authNickname" required maxlength="20"></label>':""}
+      <label>이메일<input id="authEmail" type="email" required></label>
+      <label>비밀번호<input id="authPassword" type="password" minlength="6" required></label>
+      <button class="btn dark">${mode==="login"?"로그인":"가입하기"}</button>
+    </form>
+    <p class="muted">${mode==="login"?'계정이 없나요? <a href="#" onclick="openAuth(\\'signup\\')">회원가입</a>':'이미 계정이 있나요? <a href="#" onclick="openAuth(\\'login\\')">로그인</a>'}</p>`;
+}
+function closeAuth(){el("authModal").classList.add("hidden")}
+async function submitAuth(e,mode){
+  e.preventDefault();if(!requireDb())return;
+  const email=el("authEmail").value,password=el("authPassword").value;
+  let result;
+  if(mode==="signup"){
+    result=await db.auth.signUp({email,password,options:{data:{nickname:el("authNickname").value}}});
+  }else result=await db.auth.signInWithPassword({email,password});
+  if(result.error){alertMsg(result.error.message);return}
+  if(mode==="signup"&&!result.data.session){
+    alertMsg("가입 확인 메일을 보냈어요. 이메일 인증 후 로그인해 주세요.");closeAuth();return;
+  }
+  closeAuth();await init();
+}
+async function signOut(){await db.auth.signOut();currentUser=null;profile=null;favorites=[];setNav();await loadAll()}
+async function init(){
+  if(!db){setNav();renderSetupMessage();return}
+  const {data:{session}}=await db.auth.getSession();
+  currentUser=session?.user||null;
+  profile=null;
+  if(currentUser){
+    const {data,error}=await db.from("profiles").select("*").eq("id",currentUser.id).single();
+    if(!error)profile=data;
+  }
+  setNav();await loadAll();
+}
+function renderSetupMessage(){
+  el("featuredGrid").innerHTML='<p class="muted">Supabase 연결 정보를 입력하면 작품이 표시됩니다.</p>';
+  el("latestGrid").innerHTML="";
+}
+async function loadAll(){
+  if(!db){renderSetupMessage();return}
+  const {data,error}=await db.from("works").select("*").order("created_at",{ascending:false});
+  if(error){console.error(error);return}
+  works=data||[];
+  if(currentUser){
+    const f=await db.from("favorites").select("work_id").eq("user_id",currentUser.id);
+    favorites=(f.data||[]).map(x=>x.work_id);
+  }else favorites=[];
+  renderHome();renderLibrary();renderRanking();
+  await loadEpisodeMetadata();
+  if(profile?.role==="admin")fillWorkSelect();
+}
+async function loadEpisodeMetadata(){
+  if(!db)return;
+  const {data,error}=await db.rpc("list_episode_metadata");
+  if(error){console.error(error);episodeMetadata=[]}else episodeMetadata=data||[];
+}
+function coverHtml(url,title){
+  return url?`<img class="cover" src="${esc(url)}" alt="${esc(title)}" onerror="this.outerHTML='<div class=&quot;cover empty&quot;>NO IMAGE</div>'">`:`<div class="cover empty">NO IMAGE</div>`;
+}
+function workCard(w){
+  return `<article class="work-card" onclick="openWork('${w.id}')">
+    ${coverHtml(w.cover_url,w.title)}
+    <div class="work-title">${esc(w.title)}</div>
+    <div><span class="tag">${esc(w.genre||"장르 미정")}</span><span class="tag">${statusText(w.status)}</span></div>
+  </article>`;
+}
+function statusText(s){return s==="hiatus"?"휴재중":s==="completed"?"완결":"연재중"}
+function renderHome(){
+  el("featuredGrid").innerHTML=works.filter(w=>w.featured).slice(0,4).map(workCard).join("")||'<p class="muted">추천 작품이 아직 없습니다.</p>';
+  el("latestGrid").innerHTML=works.slice(0,8).map(workCard).join("")||'<p class="muted">등록된 작품이 아직 없습니다.</p>';
+}
+function renderLibrary(){el("libraryGrid").innerHTML=works.map(workCard).join("")||'<div class="empty-state">아직 등록된 작품이 없습니다.</div>'}
+async function renderRanking(){
+  if(!db)return;
+  const {data}=await db.from("works").select("id,favorites(count)");
+  const counts={};(data||[]).forEach(w=>counts[w.id]=w.favorites?.[0]?.count||0);
+  const ranked=[...works].sort((a,b)=>(counts[b.id]||0)-(counts[a.id]||0));
+  el("rankingGrid").innerHTML=ranked.map(workCard).join("")||'<div class="empty-state">랭킹에 표시할 작품이 없습니다.</div>';
+}
+async function openWork(id){
+  const w=works.find(x=>x.id===id);if(!w)return;
+  currentWork=w;await loadEpisodeMetadata();
+  const episodes=episodeMetadata.filter(x=>x.work_id===id).sort((a,b)=>a.episode_no-b.episode_no);
+  const isFav=favorites.includes(id);
+  el("page-detail").innerHTML=`
+    <div class="detail-top">
+      <img class="detail-cover" src="${esc(w.cover_url||"")}" onerror="this.style.visibility='hidden'">
+      <div class="detail-info">
+        <span class="tag">${esc(w.genre||"장르 미정")}</span>
+        <h1>${esc(w.title)}</h1><span class="muted">${statusText(w.status)}</span>
+        <p>${esc(w.synopsis)}</p>
+        <button class="btn ${isFav?"dark":""}" onclick="toggleFavorite('${id}')">${isFav?"♥ 즐겨찾기 해제":"♡ 즐겨찾기"}</button>
+      </div>
+    </div>
+    <h2>회차 목록 <span class="muted">(${episodes.length})</span></h2>
+    <div id="episodeList">${episodes.map(ep=>{
+      const available=ep.is_public||ep.can_early_unlock||ep.is_unlocked;
+      const state=ep.is_unlocked?"소장중":ep.is_public?"공개":ep.can_early_unlock?"선공개 가능":ep.is_upcoming?"공개 예정":"비공개";
+      return `<div class="episode-row" onclick="openEpisode('${ep.id}')">
+        <div><strong>${ep.episode_no}화. ${esc(ep.title)}</strong><br><small>${state}</small></div>
+        <div class="muted">${ep.cookie_price>0?`🍪 ${ep.cookie_price}`:"무료"}　›</div>
+      </div>`;
+    }).join("")||'<div class="empty-state">아직 등록된 회차가 없습니다.</div>'}</div>`;
+  showPage("detail");
+}
+async function toggleFavorite(id){
+  if(!currentUser){openAuth("login");return}
+  if(favorites.includes(id)){
+    const {error}=await db.from("favorites").delete().eq("user_id",currentUser.id).eq("work_id",id);
+    if(error){alertMsg(error.message);return}favorites=favorites.filter(x=>x!==id);
+  }else{
+    const {error}=await db.from("favorites").insert({user_id:currentUser.id,work_id:id});
+    if(error){alertMsg(error.message);return}favorites.push(id);
+  }
+  openWork(id);renderRanking();
+}
+async function openEpisode(id){
+  if(!currentUser){openAuth("login");return}
+  const ep=episodeMetadata.find(x=>x.id===id);if(!ep)return;
+  if(currentWork?.status==="hiatus"&&!ep.is_unlocked){alertMsg("현재 작품은 휴재 중입니다. 새 회차는 공개되지 않습니다.");return}
+  if(!ep.is_public&&!ep.is_unlocked&&!ep.can_early_unlock){
+    alertMsg("아직 공개되지 않은 회차입니다.");return;
+  }
+  let confirmText=ep.cookie_price>0&&!ep.is_unlocked
+    ? `이 회차를 ${ep.cookie_price}쿠키로 열람할까요?`:"회차를 열람할까요?";
+  if(ep.cookie_price>0&&!ep.is_unlocked&&!confirm(confirmText))return;
+  const {data,error}=await db.rpc("unlock_episode",{p_episode_id:id});
+  if(error){alertMsg(error.message);return}
+  if(data?.error){alertMsg(data.error);return}
+  currentEpisode={...ep,body:data.body};
+  el("page-reader").innerHTML=`
+    <div class="reader">
+      <div class="reader-head">
+        <button class="btn" onclick="openWork('${ep.work_id}')">← 작품으로</button>
+        <p class="muted">${esc(currentWork?.title||"녹촤")}</p>
+        <h1>${ep.episode_no}화. ${esc(ep.title)}</h1>
+      </div>
+      <article class="reader-body" id="readerBody">${esc(data.body||"").replace(/\n/g,"<br>")}</article>
+      <div class="reader-tools">
+        <button class="btn" onclick="window.scrollTo({top:0,behavior:'smooth'})">맨 위로</button>
+        <button class="btn" onclick="captureReader()">화면 캡처</button>
+        <button class="btn" onclick="openWork('${ep.work_id}')">목록으로</button>
+      </div>
+    </div>`;
+  showPage("reader");updateCookieBalance();
+}
+async function captureReader(){
+  if(!window.html2canvas){
+    const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js";
+    s.onload=captureReader;document.head.appendChild(s);return;
+  }
+  const canvas=await html2canvas(el("readerBody"),{backgroundColor:"#ffffff",scale:2});
+  const a=document.createElement("a");a.download="녹촤-회차.png";a.href=canvas.toDataURL("image/png");a.click();
+}
+function renderFavorites(){
+  const list=works.filter(w=>favorites.includes(w.id));
+  el("favoriteGrid").innerHTML=list.map(workCard).join("")||'<div class="empty-state">즐겨찾기한 작품이 없습니다.</div>';
+}
+function adminTab(tab){
+  ["work","episode","manage"].forEach(x=>el("admin-"+x).classList.toggle("hidden",x!==tab));
+  document.querySelectorAll(".admin-tabs button").forEach((b,i)=>b.classList.toggle("dark",["work","episode","manage"][i]===tab));
+  if(tab==="manage")renderManage();if(tab==="episode")fillWorkSelect();
+}
+function ensureAdmin(){if(profile?.role!=="admin"){alertMsg("관리자만 사용할 수 있습니다.");return false}return true}
+async function createWork(e){
+  e.preventDefault();if(!ensureAdmin())return;
+  const payload={title:el("workTitle").value,synopsis:el("workSynopsis").value,cover_url:el("workCover").value||null,genre:el("workGenre").value,status:el("workStatus").value,featured:el("workFeatured").checked};
+  const {error}=await db.from("works").insert(payload);
+  if(error){alertMsg(error.message);return}
+  e.target.reset();alertMsg("작품을 등록했어요.");await loadAll();renderManage();
+}
+function fillWorkSelect(){
+  el("episodeWork").innerHTML=works.map(w=>`<option value="${w.id}">${esc(w.title)}</option>`).join("");
+}
+async function createEpisode(e){
+  e.preventDefault();if(!ensureAdmin())return;
+  const payload={
+    work_id:el("episodeWork").value,
+    episode_no:Number(el("episodeNumber").value),
+    title:el("episodeTitle").value,
+    body:el("episodeBody").value,
+    cookie_price:Number(el("episodePrice").value),
+    publish_at:new Date(el("episodeDate").value).toISOString(),
+    early_access:el("episodeEarly").checked
+  };
+  const {error}=await db.from("episodes").insert(payload);
+  if(error){alertMsg(error.message);return}
+  e.target.reset();alertMsg("회차를 등록했어요.");await loadEpisodeMetadata();
+}
+function renderManage(){
+  if(profile?.role!=="admin")return;
+  el("manageWorks").innerHTML=works.map(w=>`
+    <div class="episode-row" style="cursor:default">
+      <div><strong>${esc(w.title)}</strong><br><small>${statusText(w.status)}</small></div>
+      <div class="row" style="max-width:230px">
+        <select id="status-${w.id}">
+          <option value="ongoing" ${w.status==="ongoing"?"selected":""}>연재중</option>
+          <option value="hiatus" ${w.status==="hiatus"?"selected":""}>휴재중</option>
+          <option value="completed" ${w.status==="completed"?"selected":""}>완결</option>
+        </select>
+        <button class="btn" onclick="updateWorkStatus('${w.id}')">변경</button>
+      </div>
+    </div>`).join("")||'<p class="muted">등록된 작품이 없습니다.</p>';
+}
+async function updateWorkStatus(id){
+  if(!ensureAdmin())return;
+  const status=el("status-"+id).value;
+  const {error}=await db.from("works").update({status}).eq("id",id);
+  if(error){alertMsg(error.message);return}
+  alertMsg("연재 상태를 변경했어요.");await loadAll();renderManage();
+}
+async function updateCookieBalance(){
+  if(!currentUser){el("rouletteBalance").textContent="로그인 필요";return}
+  const {data}=await db.from("profiles").select("cookies").eq("id",currentUser.id).single();
+  el("rouletteBalance").textContent=(data?.cookies??0)+"개";
+}
+async function spinRoulette(){
+  if(!currentUser){openAuth("login");return}
+  el("rouletteButton").disabled=true;
+  const {data,error}=await db.rpc("spin_cookie_roulette");
+  el("rouletteButton").disabled=false;
+  if(error){alertMsg(error.message);return}
+  if(data?.error){alertMsg(data.error);return}
+  el("rouletteResult").textContent=`🍪 ${data.prize}쿠키 당첨!`;
+  await updateCookieBalance();
+}
+window.addEventListener("load",async()=>{
+  if(db){
+    db.auth.onAuthStateChange(()=>setTimeout(init,0));
+  }
+  await init();
+});
+</script>
+</body>
+</html>
