@@ -199,8 +199,8 @@ hr{border:0;border-top:1px solid var(--line);margin:25px 0}
 const SUPABASE_URL = "https://nokcha.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_lEwKIUyYoesxVsmrAlmG4g__CKD8YFK";
 const clientReady = SUPABASE_URL.includes("supabase.co") &&
-  !SUPABASE_URL.includes("YOUR_PROJECT") &&
-  !SUPABASE_ANON_KEY.includes("YOUR_");
+  !SUPABASE_URL.includes("https://nokcha.supabase.co") &&
+  !SUPABASE_ANON_KEY.includes("sb_publishable_lEwKIUyYoesxVsmrAlmG4g__CKD8YFK_");
 const db = clientReady ? window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY) : null;
 
 let currentUser=null, profile=null, works=[], favorites=[], currentWork=null;
